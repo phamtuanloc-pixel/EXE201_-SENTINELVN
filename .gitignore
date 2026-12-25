@@ -1,0 +1,13 @@
+# Dependencies
+node_modules/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Logs, editor and OS files
+*.log
+.vscode/
+.DS_Store
+Thumbs.db

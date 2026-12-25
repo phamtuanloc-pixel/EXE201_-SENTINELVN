@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Đăng ký - SENTINEL VN</title>
+  <link rel="icon" type="image/x-icon" href="./assets/images/favicon.ico" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Orbitron:wght@700;800&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+
+  <!-- Remove Firebase SDK since we're using email OTP instead of phone SMS -->
+  <!-- Previously: Firebase SDK for SMS OTP via phone numbers -->
+</head>
+
+<body class="text-white">
+  <!-- HEADER -->
+  <header class="fixed top-0 left-0 right-0 z-50 border-b border-white/10 blur-bg">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <a href="index.html" class="flex items-center gap-3 shrink-0">
+        <img src="assets/images/favicon.ico" class="h-9 w-9 rounded border border-cyan-400/40">
+        <span class="font-orbitron text-lg tracking-wider whitespace-nowrap">
+          SENTINEL <span class="text-brand-400">VN</span>
+        </span>
+      </a>
+      <div class="flex items-center gap-2">
+        <a href="index.html" class="px-3 py-1.5 rounded-lg border border-white/20 hover:border-brand-400/60 text-sm">
+          Quay lại
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="min-h-screen pt-24 pb-12 px-6">
+    <div class="mx-auto max-w-md card p-6">
+      <div class="text-center mb-6">
+        <h1 class="font-orbitron text-2xl tracking-widest">SENTINEL <span class="text-brand-400">VN</span></h1>
+        <p class="text-white/60 text-sm mt-1">Đăng ký tài khoản mới</p>
+      </div>
+
+      <!-- STEP INDICATOR -->
+      <div class="flex gap-2 mb-6">
+        <div class="flex-1 h-1 bg-brand-400 rounded step-indicator" data-step="1"></div>
+        <div class="flex-1 h-1 bg-white/20 rounded step-indicator" data-step="2"></div>
+        <div class="flex-1 h-1 bg-white/20 rounded step-indicator" data-step="3"></div>
+      </div>
+
+      <!-- STEP 1: PERSONAL INFO -->
+      <form id="step1Form" class="grid gap-3 step-form">
+        <h3 class="font-semibold text-lg mb-2">Bước 1: Thông tin cá nhân</h3>
+
+        <div class="grid grid-cols-2 gap-2">
+          <input type="text" id="firstName" name="firstName" class="input" placeholder="Họ và tên đệm" required />
+          <input type="text" id="lastName" name="lastName" class="input" placeholder="Tên" required />
+        </div>
+
+        <select id="gender" name="gender" class="input" required>
+          <option value="">Chọn giới tính</option>
+          <option value="nam">Nam</option>
+          <option value="nữ">Nữ</option>
+          <option value="khác">Khác</option>
+        </select>
+
+        <!-- Date of Birth with auto-jump fields -->
+        <div>
+          <label class="block text-sm text-white/70 mb-1">Ngày tháng năm sinh:</label>
+          <div class="flex items-center gap-1">
+            <input type="text" id="dobDay" name="dobDay" class="input text-center" placeholder="DD" maxlength="2"
+              inputmode="numeric" required style="width: 60px;" />
+            <span class="text-white/60 font-bold">/</span>
+            <input type="text" id="dobMonth" name="dobMonth" class="input text-center" placeholder="MM" maxlength="2"
+              inputmode="numeric" required style="width: 60px;" />
+            <span class="text-white/60 font-bold">/</span>
+            <input type="text" id="dobYear" name="dobYear" class="input text-center" placeholder="YYYY" maxlength="4"
+              inputmode="numeric" required style="flex: 1;" />
+          </div>
+        </div>
+        <div id="dateOfBirthError" class="text-xs hidden" style="color: #f87171;"></div>
+
+        <input type="email" id="email" name="email" class="input" placeholder="Email của bạn" required />
+
+        <input type="text" id="city" name="city" class="input" placeholder="Thành phố" required />
+
+        <button type="submit" class="btn w-full mt-2">Tiếp tục</button>
+        <div id="step1Msg" class="text-sm text-white/70 text-center"></div>
+      </form>
+
+      <!-- STEP 2: VERIFICATION METHOD TABS -->
+      <div id="step2Container" class="hidden step-form">
+        <h3 class="font-semibold text-lg mb-4">Bước 2: Xác thực tài khoản</h3>
+
+        <!-- Tab Navigation -->
+        <div class="flex gap-2 mb-4">
+          <button type="button" id="phoneTab"
+            class="flex-1 py-2 px-3 rounded border-2 border-brand-400 bg-brand-400/20 text-brand-400 font-semibold transition-all">
+            📱 Số điện thoại
+          </button>
+          <button type="button" id="emailTab"
+            class="flex-1 py-2 px-3 rounded border-2 border-white/20 text-white/60 font-semibold transition-all hover:border-white/40">
+            📧 Email
+          </button>
+        </div>
+
+        <!-- TAB 1: PHONE VERIFICATION -->
+        <div id="phoneTabContent" class="grid gap-3">
+          <form id="step2PhoneForm" class="grid gap-3">
+            <div id="recaptchaContainer" class="mb-3"></div>
+
+            <div class="grid gap-2">
+              <!-- Phone Input -->
+              <input type="tel" id="phone" name="phone" class="input" placeholder="Nhập số điện thoại (10 chữ số)" />
+              <div id="phoneError" class="text-xs hidden" style="color: #f87171;">Số điện thoại phải là 10 chữ số</div>
+              <button type="button" id="sendPhoneOtpBtn" class="btn">Gửi mã OTP</button>
+            </div>
+
+            <!-- Phone OTP Input Section (hidden initially) -->
+            <div id="phoneOtpInputSection" class="hidden grid gap-3">
+              <input type="text" id="phoneOtpCode" placeholder="Nhập mã OTP từ tin nhắn" maxlength="6" class="input" />
+              <div id="phoneOtpError" class="text-xs" style="color: #f87171;"></div>
+
+              <!-- Verify Button -->
+              <button type="button" id="verifyPhoneOtpBtn"
+                class="btn bg-green-500/20 border-green-400 text-green-300 hover:bg-green-400/30">Xác thực OTP</button>
+            </div>
+
+            <div id="step2PhoneMsg" class="text-sm text-white/70 text-center"></div>
+          </form>
+        </div>
+
+        <!-- TAB 2: EMAIL VERIFICATION -->
+        <div id="emailTabContent" class="hidden grid gap-3">
+          <form id="step2EmailForm" class="grid gap-3">
+            <div class="grid gap-2">
+              <!-- Email Input for Email OTP -->
+              <input type="email" id="emailInput" name="emailInput" class="input" placeholder="Nhập email của bạn" />
+              <button type="button" id="sendEmailOtpBtn" class="btn">Gửi mã OTP</button>
+            </div>
+
+            <!-- OTP Input Section (hidden initially) -->
+            <div id="emailOtpInputSection" class="hidden grid gap-3">
+              <input type="text" id="otpCode" placeholder="Nhập mã OTP (6 chữ số)" maxlength="6" class="input"
+                autocomplete="one-time-code" />
+              <div id="otpError" class="text-xs" style="color: #f87171;"></div>
+
+              <!-- Countdown Timer -->
+              <div id="countdownSection" class="text-sm text-white/70 text-center">
+                Mã OTP sẽ hết hạn trong: <span id="countdown" style="color: #22d3ee; font-weight: bold;">--:--</span>
+              </div>
+
+              <!-- Verify Button -->
+              <button type="button" id="verifyOtpBtn"
+                class="btn bg-green-500/20 border-green-400 text-green-300 hover:bg-green-400/30">Xác thực OTP</button>
+            </div>
+
+            <!-- Resend OTP Section -->
+            <div id="resendSection" class="hidden flex gap-2 items-center justify-center">
+              <button type="button" id="resendOtpBtn" class="btn text-sm border-white/20 hover:border-brand-400/60"
+                style="flex: 1; opacity: 0.5;" disabled>
+                🔄 Gửi lại OTP
+              </button>
+              <span id="resendCountdown" class="text-xs text-white/50">Sau 2p</span>
+            </div>
+
+            <div id="step2EmailMsg" class="text-sm text-white/70 text-center"></div>
+          </form>
+        </div>
+
+        <!-- Control Buttons -->
+        <div class="grid grid-cols-2 gap-2 mt-4">
+          <button type="button" id="backBtn2" class="btn border-white/20">Quay lại</button>
+          <button type="button" id="continueBtn2" class="btn" style="opacity: 0.5;" disabled>Tiếp tục</button>
+        </div>
+      </div>
+
+      <!-- STEP 3: PASSWORD -->
+      <div id="step3Container" class="hidden step-form">
+        <h3 class="font-semibold text-lg mb-4">Bước 3: Tạo mật khẩu</h3>
+
+        <form id="step3Form" class="grid gap-3">
+          <p class="text-sm text-white/70 mb-2">Nhập mật khẩu cho tài khoản của bạn:</p>
+
+          <!-- Password Input with Eye Icon -->
+          <div class="relative">
+            <input type="password" id="password" name="password" class="input pr-10" placeholder="Mật khẩu" required
+              autocomplete="new-password" />
+            <button type="button" id="togglePassword"
+              class="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/60 hover:text-white/90 transition-colors cursor-pointer">
+              👁️‍🗨️
+            </button>
+          </div>
+          <div id="passwordError" class="text-xs" style="color: #f87171;"></div>
+
+          <!-- Password Confirm Input with Eye Icon -->
+          <div class="relative">
+            <input type="password" id="passwordConfirm" name="passwordConfirm" class="input pr-10"
+              placeholder="Nhập lại mật khẩu" required autocomplete="new-password" />
+            <button type="button" id="togglePasswordConfirm"
+              class="absolute right-3 top-1/2 transform -translate-y-1/2 text-white/60 hover:text-white/90 transition-colors cursor-pointer">
+              👁️‍🗨️
+            </button>
+          </div>
+          <div id="passwordMismatch" class="hidden text-xs mt-1" style="color: #f87171;">Mật khẩu không trùng khớp</div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="backBtn3" class="btn border-white/20">Quay lại</button>
+            <button type="submit" class="btn">Tạo tài khoản</button>
+          </div>
+          <div id="step3Msg" class="text-sm text-white/70 text-center"></div>
+        </form>
+      </div>
+
+      <!-- STEP 4: SUCCESS / LOADING -->
+      <div id="step4Container" class="hidden step-form">
+        <h3 class="font-semibold text-lg mb-4">Hoàn tất</h3>
+        <div class="grid gap-3 text-center">
+          <div id="loadingSpinner" style="font-size: 40px; animation: spin 1s linear infinite;">⏳</div>
+          <p class="text-sm text-white/70">Đang lưu thông tin tài khoản của bạn...</p>
+          <div id="step4Msg" class="text-sm text-white/70"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-white/10">
+    <div class="mx-auto max-w-7xl px-6 py-8 text-sm text-white/60 text-center">
+      © <span id="year"></span> Sentinel VN — Security-as-a-Plugin
+    </div>
+  </footer>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.12.0/firebase-app.js";
+    import {
+      getAuth,
+      RecaptchaVerifier,
+      signInWithPhoneNumber
+    } from "https://www.gstatic.com/firebasejs/12.12.0/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCOcvfL4IVHpuEXMkQWNdnPBN5LH35SYSU",
+      authDomain: "sentinel-vn.firebaseapp.com",
+      projectId: "sentinel-vn",
+      storageBucket: "sentinel-vn.firebasestorage.app",
+      messagingSenderId: "426009488004",
+      appId: "1:426009488004:web:635069767c20ec76f430d1"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+
+    // ✅ expose ra global để file khác dùng
+    window.firebaseAuth = auth;
+    window.RecaptchaVerifier = RecaptchaVerifier;
+    window.signInWithPhoneNumber = signInWithPhoneNumber;
+
+    console.log("🔥 Firebase v9 ready");
+  </script>
+
+  <!-- ✅ Load register.js after Firebase SDK -->
+  <script src="assets/js/register.js"></script>
+</body>
+
+</html>

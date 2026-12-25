@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Supervisor — Sentinel VN</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Orbitron:wght@700&display=swap"
+    rel="stylesheet">
+  <link href="assets/css/admin.css" rel="stylesheet">
+  <!-- SheetJS for Excel export -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+
+  <style>
+    /* Ẩn hoàn toàn tab menu và các tab không cần thiết */
+    #tabMenu,
+    #supportTab,
+    #accountTab,
+    #trialTab {
+      display: none !important;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen px-4 py-8">
+
+  <div class="max-w-full mx-auto px-2">
+
+    <!-- HEADER -->
+    <div class="flex items-center justify-between mb-6">
+      <a href="index.html" class="flex items-center gap-3 group cursor-pointer">
+        <img src="assets/images/favicon.ico"
+          class="h-9 w-9 rounded border border-cyan-400/40 group-hover:border-brand-400/60 transition">
+        <h1 class="font-orbitron text-2xl tracking-widest group-hover:text-brand-400 transition">
+          SUPERVISOR <span class="text-brand-400">DASHBOARD</span>
+        </h1>
+      </a>
+      <button onclick="logout()" class="btn">Đăng xuất</button>
+    </div>
+
+    <!-- TAB MENU (ẩn - giữ để JS không lỗi) -->
+    <div id="tabMenu" class="flex gap-3 mb-6">
+      <button onclick="showTab('supportTab')" id="supportBtn" class="btn">
+        Tin nhắn Hỗ trợ
+        <span id="supportBadge" class="tab-badge hidden">0</span>
+      </button>
+      <button onclick="showTab('accountTab')" id="accountBtn" class="btn">
+        Quản lý Tài khoản
+      </button>
+      <button onclick="showTab('trialTab')" id="trialBtn" class="btn">
+        Liên hệ dùng thử
+        <span id="trialBadge" class="tab-badge hidden">0</span>
+      </button>
+      <button onclick="showTab('financeTab')" id="financeBtn" class="btn">
+        Tài chính
+      </button>
+    </div>
+
+    <!-- SUPPORT TAB (ẩn - giữ để JS không lỗi) -->
+    <div id="supportTab" class="hidden">
+      <div class="card p-4">
+        <input id="supportSearch" class="input w-full" placeholder="Tìm theo Email...">
+        <div class="mb-4 p-3">
+          <span id="pendingCount" class="font-bold text-red-500">0</span>
+        </div>
+        <div id="supportMessages"></div>
+      </div>
+    </div>
+
+    <!-- ACCOUNT TAB (ẩn - giữ để JS không lỗi) -->
+    <div id="accountTab" class="hidden">
+      <div class="card p-4">
+        <input id="accountSearch" class="input w-full" placeholder="Tìm Email hoặc License">
+        <table class="w-full text-sm" id="accountTableMain">
+          <thead><tr>
+            <th>STT</th><th>License Key</th><th>Email</th><th>Giới tính</th>
+            <th>Ngày sinh</th><th>SĐT</th><th>Thành phố</th><th>Trạng thái TK</th>
+            <th>Ngày tạo TK</th><th>Gói</th><th>Trạng thái gói</th><th>Ngày mua</th>
+            <th>Hết hạn</th><th>Hành động</th>
+          </tr></thead>
+          <tbody id="accountTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TRIAL TAB (ẩn - giữ để JS không lỗi) -->
+    <div id="trialTab" class="hidden">
+      <div class="card p-4">
+        <input id="trialSearch" class="input w-full" placeholder="Tìm theo Email...">
+        <span id="trialPendingCount" class="font-bold text-red-500">0</span>
+        <div id="trialMessages"></div>
+      </div>
+    </div>
+
+    <!-- ================= FINANCE TAB ================= -->
+    <div id="financeTab" class="hidden">
+      <!-- Finance Sub-menu -->
+      <div class="flex gap-3 mb-6">
+        <button onclick="showFinanceSubTab('revenueSubTab')" id="revenueBtn" class="btn bg-brand-400/10">
+          📈 Doanh thu
+        </button>
+        <button onclick="showFinanceSubTab('transactionSubTab')" id="transactionBtn" class="btn">
+          💳 Giao dịch (Realtime)
+        </button>
+      </div>
+
+      <!-- ===== Revenue Sub-Tab ===== -->
+      <div id="revenueSubTab">
+        <div class="card p-4 mb-6">
+          <h2 class="text-lg font-semibold mb-4">Thống kê <span class="text-brand-400">Theo Tháng</span> <span class="text-sm text-white/40 font-normal">(12 tháng gần nhất)</span></h2>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm border border-white/10" id="statsMonthlyTable">
+              <thead class="bg-white/5">
+                <tr>
+                  <th class="p-2 text-left">Tháng</th>
+                  <th class="p-2 text-right">Doanh thu (VNĐ)</th>
+                  <th class="p-2 text-right">Users mới</th>
+                  <th class="p-2 text-right">License PREMIUM mới</th>
+                  <th class="p-2 text-right">License PRO mới</th>
+                </tr>
+              </thead>
+              <tbody id="statsMonthlyBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card p-4 mb-6">
+          <h2 class="text-lg font-semibold mb-4">Thống kê <span class="text-brand-400">Theo Quý</span> <span class="text-sm text-white/40 font-normal">(năm hiện tại)</span></h2>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm border border-white/10" id="statsQuarterlyTable">
+              <thead class="bg-white/5">
+                <tr>
+                  <th class="p-2 text-left">Quý</th>
+                  <th class="p-2 text-right">Doanh thu (VNĐ)</th>
+                  <th class="p-2 text-right">Users mới</th>
+                  <th class="p-2 text-right">License PREMIUM mới</th>
+                  <th class="p-2 text-right">License PRO mới</th>
+                </tr>
+              </thead>
+              <tbody id="statsQuarterlyBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card p-4 mb-6">
+          <h2 class="text-lg font-semibold mb-4">Thống kê <span class="text-brand-400">Theo Năm</span> <span class="text-sm text-white/40 font-normal">(5 năm gần nhất)</span></h2>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm border border-white/10" id="statsYearlyTable">
+              <thead class="bg-white/5">
+                <tr>
+                  <th class="p-2 text-left">Năm</th>
+                  <th class="p-2 text-right">Doanh thu (VNĐ)</th>
+                  <th class="p-2 text-right">Users mới</th>
+                  <th class="p-2 text-right">License PREMIUM mới</th>
+                  <th class="p-2 text-right">License PRO mới</th>
+                </tr>
+              </thead>
+              <tbody id="statsYearlyBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card p-4 mb-6">
+          <h2 class="text-lg font-semibold mb-4">Tổng quan <span class="text-brand-400">Toàn thời gian</span></h2>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm border border-white/10" id="statsOverallTable">
+              <thead class="bg-white/5">
+                <tr>
+                  <th class="p-2 text-right">Tổng doanh thu (VNĐ)</th>
+                  <th class="p-2 text-right">Tổng Users</th>
+                  <th class="p-2 text-right">PREMIUM còn hạn</th>
+                  <th class="p-2 text-right">PRO còn hạn</th>
+                </tr>
+              </thead>
+              <tbody id="statsOverallBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="flex justify-end">
+          <button onclick="exportStatsToExcel()" class="btn flex items-center gap-2 bg-green-500/20 border border-green-400 text-green-300 hover:bg-green-400/30 transition px-5 py-2 rounded-lg font-semibold">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/>
+            </svg>
+            Xuất Excel (.xlsx)
+          </button>
+        </div>
+      </div>
+
+      <!-- ===== Transaction Sub-Tab (Realtime) ===== -->
+      <div id="transactionSubTab" class="hidden">
+        <div class="card p-4">
+          <h2 class="text-lg font-semibold mb-4">Giao dịch <span class="text-brand-400">Realtime</span></h2>
+
+          <div class="mb-4 flex gap-3 flex-wrap items-center">
+            <button onclick="refreshTransactionTable()" class="btn bg-blue-500/20 border border-blue-400 text-blue-300 hover:bg-blue-400/30 transition px-4 py-2 rounded-lg">
+              🔄 Làm mới
+            </button>
+            <select id="transactionFilterMonth" class="input px-3 py-2 rounded-lg" onchange="filterAndSortTransactions()">
+              <option value="">Tất cả tháng</option>
+              <option value="01">Tháng 1</option>
+              <option value="02">Tháng 2</option>
+              <option value="03">Tháng 3</option>
+              <option value="04">Tháng 4</option>
+              <option value="05">Tháng 5</option>
+              <option value="06">Tháng 6</option>
+              <option value="07">Tháng 7</option>
+              <option value="08">Tháng 8</option>
+              <option value="09">Tháng 9</option>
+              <option value="10">Tháng 10</option>
+              <option value="11">Tháng 11</option>
+              <option value="12">Tháng 12</option>
+            </select>
+            <select id="transactionFilterYear" class="input px-3 py-2 rounded-lg" onchange="filterAndSortTransactions()">
+              <option value="">Tất cả năm</option>
+              <option value="2024">2024</option>
+              <option value="2025">2025</option>
+              <option value="2026">2026</option>
+              <option value="2027">2027</option>
+            </select>
+          </div>
+
+          <div class="mb-4 p-3 bg-white/5 border border-white/10 rounded-lg">
+            <p class="text-sm text-white/70 mb-2">Sắp xếp theo:</p>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="setSortColumn('plan')" class="text-xs btn px-3 py-1 bg-white/10 border border-white/20 hover:border-brand-400 transition">📦 Gói</button>
+              <button onclick="setSortColumn('method')" class="text-xs btn px-3 py-1 bg-white/10 border border-white/20 hover:border-brand-400 transition">💳 Phương thức</button>
+              <button onclick="setSortColumn('status')" class="text-xs btn px-3 py-1 bg-white/10 border border-white/20 hover:border-brand-400 transition">✓ Trạng thái</button>
+              <button onclick="setSortColumn('orderCode')" class="text-xs btn px-3 py-1 bg-white/10 border border-white/20 hover:border-brand-400 transition"># OrderCode</button>
+              <button onclick="setSortColumn('createdAt')" class="text-xs btn px-3 py-1 bg-white/10 border border-white/20 hover:border-brand-400 transition">📅 Ngày tạo</button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm border border-white/10" id="transactionTable">
+              <thead class="bg-white/5 sticky top-0">
+                <tr>
+                  <th class="p-2 text-left">Email Client</th>
+                  <th class="p-2 text-left">Gói</th>
+                  <th class="p-2 text-right">Số tiền (VNĐ)</th>
+                  <th class="p-2 text-left">Phương thức</th>
+                  <th class="p-2 text-left">Trạng thái</th>
+                  <th class="p-2 text-left">OrderCode</th>
+                  <th class="p-2 text-left">TransactionId</th>
+                  <th class="p-2 text-left">Ngày tạo</th>
+                </tr>
+              </thead>
+              <tbody id="transactionTableBody">
+                <tr><td colspan="8" class="p-4 text-center text-white/50">Đang tải...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div><!-- /financeTab -->
+
+  </div><!-- /container -->
+
+  <script src="assets/js/supervisor.js"></script>
+
+  <script>
+    // Override showTab: luôn chuyển sang financeTab
+    // Chạy sau khi supervisor.js đã load xong
+    (function() {
+      const _orig = window.showTab;
+      window.showTab = function(tabId) {
+        _orig('financeTab');
+      };
+    })();
+  </script>
+
+</body>
+
+</html>
